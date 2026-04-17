@@ -2,23 +2,25 @@
   "name": "aws-lambda-ses-forwarder",
   "version": "6.0.0",
   "description": "Serverless email forwarding using AWS Lambda and SES",
-  "main": "index.js",
+  "type": "module",
+  "main": "index.mjs",
   "scripts": {
-    "check-coverage": "nyc report --reporter=lcov",
-    "lint": "npx eslint",
-    "test": "nyc --statements 100 -- mocha -- --check-leaks"
+    "check-coverage": "c8 report --reporter=lcov && c8 check-coverage --statements 100",
+    "lint": "eslint",
+    "test": "c8 mocha --check-leaks"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.188.0",
-    "@aws-sdk/client-sesv2": "^3.188.0"
+    "@aws-sdk/client-s3": "^3.1024.0",
+    "@aws-sdk/client-sesv2": "^3.1024.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
     "@stylistic/eslint-plugin": "^2.12.1",
     "@stylistic/eslint-plugin-js": "^2.12.1",
+    "c8": "^11.0.0",
+    "eslint": "^9.39.4",
     "globals": "^15.14.0",
-    "mocha": "^11.1.0",
-    "nyc": "^17.1.0"
+    "mocha": "^11.1.0"
   },
   "engines": {
     "node": ">=18.0"

@@ -12,12 +12,12 @@ export default [
     commaDangle: "only-multiline",
   }),
   {
-    files: ["**/*.js"],
+    files: ["**/*.js", "**/*.mjs"],
     languageOptions: {
       globals: {
         ...globals.node,
       },
-      sourceType: "commonjs",
+      sourceType: "module",
     },
     plugins: {
       "@stylistic/js": stylisticJs,

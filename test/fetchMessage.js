@@ -1,105 +1,68 @@
 /* global describe, it */
 
-var assert = require("assert");
+import assert from "assert";
 
-const {GetObjectCommand, CopyObjectCommand} = require('@aws-sdk/client-s3');
+import { GetObjectCommand, CopyObjectCommand } from "@aws-sdk/client-s3";
+import * as index from "../index.mjs";
 
-var index = require("../index");
-
-describe('index.js', function() {
-  describe('#fetchMessage()', function() {
-    it('should invoke the AWS S3 SDK to fetch the message',
-      function(done) {
-        var data = {
-          config: {
-            emailBucket: "bucket",
-            emailKeyPrefix: "prefix/"
-          },
-          context: {
-            fail: function() {
-              assert.ok(false, 'context.fail() was called');
-              done();
-            }
-          },
-          email: {
-            messageId: "abc"
-          },
-          log: console.log,
-          s3: {
-            send: function(options, callback) {
-              if (options instanceof CopyObjectCommand)
-                callback(null);
-              else if (options instanceof GetObjectCommand)
-                callback(null, {
-                  Body: {
-                    transformToString: function() {
-                      return "email data";
-                    }
-                  }
-                });
-            }
+describe('index.mjs', () => {
+  describe('#fetchMessage()', () => {
+    it('should invoke the AWS S3 SDK to fetch the message', async () => {
+      const data = {
+        config: {
+          emailBucket: "bucket",
+          emailKeyPrefix: "prefix/"
+        },
+        email: { messageId: "abc" },
+        log: console.log,
+        s3: {
+          send: (options) => {
+            if (options instanceof CopyObjectCommand)
+              return Promise.resolve();
+            else if (options instanceof GetObjectCommand)
+              return Promise.resolve({
+                Body: { transformToString: () => "email data" }
+              });
           }
-        };
-        index.fetchMessage(data)
-          .then(function(data) {
-            assert.equal(data.emailData,
-              "email data",
-              "fetchMessage returned email data");
-            done();
-          });
-      });
+        }
+      };
+      const result = await index.fetchMessage(data);
+      assert.equal(result.emailData, "email data", "fetchMessage returned email data");
+    });
 
-    it('should result in failure if the AWS S3 SDK cannot copy the message',
-      function(done) {
-        var data = {
-          config: {
-            emailBucket: "bucket",
-            emailKeyPrefix: "prefix/"
-          },
-          context: {},
-          email: {
-            messageId: "abc"
-          },
-          log: console.log,
-          s3: {
-            send: function(options, callback) {
-              callback(true);
-            }
-          }
-        };
-        index.fetchMessage(data)
-          .catch(function(err) {
-            assert.ok(err, "fetchMessage aborted operation");
-            done();
-          });
-      });
+    it('should result in failure if the AWS S3 SDK cannot copy the message', async () => {
+      const data = {
+        config: {
+          emailBucket: "bucket",
+          emailKeyPrefix: "prefix/"
+        },
+        email: { messageId: "abc" },
+        log: console.log,
+        s3: {
+          send: () => Promise.reject(new Error("copy failed"))
+        }
+      };
+      await assert.rejects(index.fetchMessage(data), "fetchMessage aborted operation");
+    });
 
-    it('should result in failure if the AWS S3 SDK cannot get the message',
-      function(done) {
-        var data = {
-          config: {
-            emailBucket: "bucket",
-            emailKeyPrefix: "prefix/"
-          },
-          context: {},
-          email: {
-            messageId: "abc"
-          },
-          log: console.log,
-          s3: {
-            send: function(options, callback) {
-              if (options instanceof CopyObjectCommand)
-                callback(null);
-              else if (options instanceof GetObjectCommand)
-                callback(true);
-            }
+    it('should result in failure if the AWS S3 SDK cannot get the message', async () => {
+      const data = {
+        config: {
+          emailBucket: "bucket",
+          emailKeyPrefix: "prefix/"
+        },
+        email: { messageId: "abc" },
+        log: console.log,
+        s3: {
+          send: (options) => {
+            if (options instanceof CopyObjectCommand)
+              return Promise.resolve();
+            else if (options instanceof GetObjectCommand)
+              return Promise.reject(new Error("get failed"));
           }
-        };
-        index.fetchMessage(data)
-          .catch(function(err) {
-            assert.ok(err, "fetchMessage aborted operation");
-            done();
-          });
-      });
+        }
+      };
+      await assert.rejects(index.fetchMessage(data), "fetchMessage aborted operation");
+    });
   });
 });
